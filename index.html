@@ -6,55 +6,25 @@
     <title>Currículo - Leandro</title>
     <link rel="stylesheet" href="style.css">
     <style>
-        /* --- ESTILOS ORIGINAIS E DE PROTEÇÃO --- */
-        .menu-toggle {
-            display: none;
-            flex-direction: column;
-            cursor: pointer;
-            gap: 6px;
-            z-index: 1000;
-        }
-
-        .bar {
-            width: 30px;
-            height: 4px;
-            background-color: #555453;
-            transition: 0.4s;
-            border-radius: 2px;
-        }
-
-        @media (max-width: 1000px) {
-            .menu-toggle { display: flex; }
-            .Menu {
-                position: fixed;
-                left: -100%;
-                top: 0;
-                flex-direction: column;
-                background-color: rgba(255, 255, 255, 0.98);
-                width: 100%;
-                height: 100vh;
-                justify-content: center;
-                align-items: center;
-                transition: 0.4s ease-in-out;
-                z-index: 999;
-            }
-            .Menu.active { left: 0; }
-            .Menu li { margin: 20px 0; }
-            .Menu li a { font-size: 1.5rem; }
-            .menu-toggle.is-active .bar:nth-child(1) { transform: translateY(10px) rotate(45deg); }
-            .menu-toggle.is-active .bar:nth-child(2) { opacity: 0; }
-            .menu-toggle.is-active .bar:nth-child(3) { transform: translateY(-10px) rotate(-45deg); }
-        }
-
+        /* --- ESTILOS DE PROTEÇÃO --- */
         body {
             transition: filter 0.3s ease;
         }
 
-        /* Classe de proteção aplicada via JS */
+        /* Bloqueio visual total quando a aba perde o foco */
         .protecao-anti-print {
-            filter: blur(15px) grayscale(100%) !important;
+            filter: blur(20px) grayscale(100%) !important;
             pointer-events: none !important;
             user-select: none !important;
+        }
+
+        /* Impede a seleção de texto e arrastar imagens */
+        * {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-user-drag: none;
         }
     </style>
 </head>
@@ -106,25 +76,17 @@
     </footer>
 
     <script>
-        // --- LÓGICA DO MENU MOBILE ---
+        // --- 1. LÓGICA DO MENU MOBILE ---
         const menuToggle = document.getElementById('mobile-menu');
         const navMenu = document.getElementById('nav-menu');
 
-        menuToggle.addEventListener('click', function() {
+        menuToggle.addEventListener('click', () => {
             navMenu.classList.toggle('active');
             menuToggle.classList.toggle('is-active');
         });
 
-        document.querySelectorAll('.Menu li a').forEach(link => {
-            link.addEventListener('click', () => {
-                navMenu.classList.remove('active');
-                menuToggle.classList.remove('is-active');
-            });
-        });
-
-        // --- LÓGICA DE PROTEÇÃO (BLUR E ANTI-PRINT ATUALIZADA) ---
-
-        // Aplica blur quando a janela perde o foco
+        // --- 2. PROTEÇÃO VISUAL (BLUR) ---
+        // Ativa o desfoque assim que o utilizador clica fora ou usa atalhos de sistema (Win+G, Ferramenta de Recorte)
         window.addEventListener('blur', () => {
             document.body.classList.add('protecao-anti-print');
         });
@@ -133,32 +95,35 @@
             document.body.classList.remove('protecao-anti-print');
         });
 
-        // Bloqueia o clique direito
+        // --- 3. BLOQUEIO DE CLIQUE DIREITO ---
         document.addEventListener('contextmenu', (e) => e.preventDefault());
 
-        // Bloqueia atalhos de teclado específicos
+        // --- 4. BLOQUEIO DE TECLAS (REFORÇADO) ---
         document.addEventListener('keydown', (e) => {
-            // Verifica se a tecla Windows (Meta) ou Ctrl está pressionada junto com 'G'
-            const isWinG = (e.key === 'g' || e.key === 'G') && (e.metaKey || e.ctrlKey);
             
+            // Verifica Win + G ou Cmd + G
+            const isWinG = (e.key.toLowerCase() === 'g') && (e.metaKey || e.ctrlKey);
+            
+            // Teclas proibidas
             if (
                 e.key === "PrintScreen" || 
-                e.keyCode === 44 || // Código da tecla PrintScreen
-                e.keyCode === 123 || // F12 (DevTools)
-                isWinG || // Tecla Windows + G (Game Bar)
-                (e.ctrlKey && e.shiftKey && (e.keyCode === 73 || e.keyCode === 74)) || // Ctrl+Shift+I ou J
-                (e.ctrlKey && e.keyCode === 85) // Ctrl+U (Ver código fonte)
+                e.keyCode === 44 ||           // Print Screen hardware code
+                e.keyCode === 123 ||          // F12
+                isWinG ||                     // Windows + G
+                (e.ctrlKey && e.shiftKey && (e.keyCode === 73 || e.keyCode === 74)) || // Ctrl+Shift+I/J
+                (e.ctrlKey && e.keyCode === 85) // Ctrl+U
             ) {
                 e.preventDefault();
+                e.stopPropagation();
                 return false;
             }
-        });
+        }, true); // O 'true' garante que o script capture o evento antes de outros processos
 
-        // Limpa a área de transferência se a tecla PrintScreen for solta
+        // --- 5. LIMPEZA DE CLIPBOARD ---
         document.addEventListener('keyup', (e) => {
             if (e.key === "PrintScreen" || e.keyCode === 44) {
-                navigator.clipboard.writeText("");
-                alert("Captura de tela desativada para proteção de dados.");
+                navigator.clipboard.writeText(""); 
+                alert("Captura de tela bloqueada.");
             }
         });
     </script>
